@@ -1,0 +1,8 @@
+# Ruijie-24.10 preset 一次性标记：sysupgrade 保留配置时必须随
+# sysupgrade.tgz 一起保留，否则 uci-defaults 预置重跑会覆盖
+# 用户改过的 LAN/WiFi/密码。标记不在任何包 conffiles 里，
+# 不登记 keep.d 就不会被备份。（同 CCWrt-GDQ-Bin 机制）
+/etc/config/.frp-gdq-preset-done-98-argon
+/etc/config/.frp-gdq-preset-done-99-custom
+/etc/config/.frp-gdq-preset-done-99y-autoreboot
+/etc/config/.frp-gdq-preset-done-98-turboacc
