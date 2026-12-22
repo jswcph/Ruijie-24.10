@@ -1,0 +1,25 @@
+#!/bin/sh
+# frpc 预置（Lede-lite）：首开机把代理名占位符 owt-000000 换成本机
+# MAC 派生名 owt-<MAC 后 3 字节>——每台机器天生唯一，同一台重刷
+# 名字不变，frps 面板里始终一台一行。取不到 MAC 时用随机数兜底。
+
+name="$(uci -q get frpc.web.name)"
+if [ "$name" = "owt-000000" ]; then
+    suffix=""
+    for dev in br-lan eth0; do
+        if [ -r "/sys/class/net/$dev/address" ]; then
+            suffix="$(awk -F: '{print $4$5$6}' "/sys/class/net/$dev/address" 2>/dev/null)"
+            [ -n "$suffix" ] && break
+        fi
+    done
+    [ -z "$suffix" ] && suffix="$(head -c 32 /dev/urandom | md5sum | head -c 6)"
+    uci -q set frpc.web.name="owt-$(echo "$suffix" | tr 'A-Z' 'a-z')"
+    uci -q commit frpc
+fi
+
+# frpc-gate 是 files/ 散放脚本，无 postinst 替它启用——在这里显式启用
+# 并立即核对一次，否则门卫永不运行（2026-12-10 实测修复）。
+/etc/init.d/frpc-gate enable >/dev/null 2>&1
+/etc/init.d/frpc-gate start >/dev/null 2>&1
+
+exit 0
