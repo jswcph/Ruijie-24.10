@@ -568,18 +568,6 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Cache DL
-      uses: actions/cache@v5
-      with:
-        path: dl
-        key: mt798x-dl-${{ runner.os }}-${{ hashFiles('feeds.conf.default') }}-${{ hashFiles('.github/workflows/cache-control') }}
-
-    - name: Cache Feeds
-      uses: actions/cache@v5
-      with:
-        path: feeds
-        key: mt798x-feeds-${{ runner.os }}-${{ hashFiles('feeds.conf.default') }}-${{ hashFiles('.github/workflows/cache-control') }}
-
     - name: Cache Toolchain
       uses: RuijieNetworksCommunity/cache-wrt-toolchain@main
       with:
@@ -591,17 +579,24 @@ jobs:
         go-version: '1.27.4'
 
     - name: Apply GDQ-Bin Customization
+      env:
+        TMPDIR: ${{ github.workspace }}/.tmp
+        GOCACHE: ${{ github.workspace }}/.gocache
+        GOMODCACHE: ${{ github.workspace }}/.gomodcache
+        GOPATH: ${{ github.workspace }}/.gopath
       run: |
+        mkdir -p "$TMPDIR" "$GOCACHE" "$GOMODCACHE" "$GOPATH"
+        df -hT
         chmod +x scripts/diy-gdq.sh
         DEVICE=ruijie_rg-x30e SRC_DIR=$PWD ./scripts/diy-gdq.sh
+        rm -rf .tmp .gocache .gomodcache .gopath
+        df -hT
 
-    - name: Update Feeds
-      id: update-feeds
-      run: ./scripts/feeds update -a
-
-    - name: Install Feeds
-      id: install-feeds
-      run: ./scripts/feeds install -a
+    - name: Cache DL
+      uses: actions/cache/restore@v5
+      with:
+        path: dl
+        key: mt798x-dl-${{ runner.os }}-${{ hashFiles('feeds.conf.default') }}-${{ hashFiles('.github/workflows/cache-control') }}
 
     - name: Load Configuration
       id: load-config
@@ -622,9 +617,16 @@ jobs:
 
     - name: Compile Firmware
       id: compile
+      env:
+        TMPDIR: ${{ github.workspace }}/.tmp
+        GOCACHE: ${{ github.workspace }}/.gocache
+        GOMODCACHE: ${{ github.workspace }}/.gomodcache
+        GOPATH: ${{ github.workspace }}/.gopath
       run: |
+        mkdir -p "$TMPDIR" "$GOCACHE" "$GOMODCACHE" "$GOPATH"
+        df -hT
         echo -e "$(nproc) thread compile"
-        make -j$(($(nproc) * 3 / 2)) || make -j1 || make -j1 V=s
+        make -j$(nproc) || make -j1 V=s
         echo "status=success" >> $GITHUB_OUTPUT
 
     - name: Check Disk Space
