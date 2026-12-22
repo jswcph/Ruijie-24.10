@@ -10,6 +10,12 @@ SMALL_PACKAGE_COMMIT="${SMALL_PACKAGE_COMMIT:-307b556e468aa1cb6580917104eac4e7de
 SMALL_PACKAGE_REPO="${SMALL_PACKAGE_REPO:-https://github.com/kenzok8/small-package}"
 HOST_GO_VERSION="${HOST_GO_VERSION:-1.27.4}"
 cd "${SRC_DIR}"
+export TMPDIR="${TMPDIR:-${SRC_DIR}/.tmp}"
+export GOCACHE="${GOCACHE:-${SRC_DIR}/.gocache}"
+export GOMODCACHE="${GOMODCACHE:-${SRC_DIR}/.gomodcache}"
+export GOPATH="${GOPATH:-${SRC_DIR}/.gopath}"
+mkdir -p "$TMPDIR" "$GOCACHE" "$GOMODCACHE" "$GOPATH"
+df -hT . "$TMPDIR" || true
 git log -1 --format='>>> HEAD: %H %ci %s'
 
 #=================================================
@@ -179,7 +185,9 @@ GOLANG_TMP="$(mktemp -d)"
 git init -q "${GOLANG_TMP}/pkg"
 cd "${GOLANG_TMP}/pkg"
 git remote add origin "${GOLANG_OVERRIDE_REPO}"
-git fetch -q --depth 1 origin "${GOLANG_OVERRIDE_COMMIT}"
+git sparse-checkout init --cone
+git sparse-checkout set lang/golang
+git fetch -q --depth 1 --filter=blob:none origin "${GOLANG_OVERRIDE_COMMIT}"
 git checkout -q FETCH_HEAD
 if [ ! -f "${GOLANG_TMP}/pkg/lang/golang/golang/Makefile" ]; then
   echo "ERROR: 覆盖源里找不到 lang/golang/golang/Makefile"
@@ -205,7 +213,9 @@ AC_TMP="$(mktemp -d)"
 git init -q "${AC_TMP}/sp"
 cd "${AC_TMP}/sp"
 git remote add origin "${SMALL_PACKAGE_REPO}"
-git fetch -q --depth 1 origin "${SMALL_PACKAGE_COMMIT}"
+git sparse-checkout init --cone
+git sparse-checkout set airconnect luci-app-airconnect luci-app-UUGameAcc
+git fetch -q --depth 1 --filter=blob:none origin "${SMALL_PACKAGE_COMMIT}"
 git checkout -q FETCH_HEAD
 for ac_pkg in airconnect luci-app-airconnect luci-app-UUGameAcc; do
   if [ ! -f "${AC_TMP}/sp/${ac_pkg}/Makefile" ]; then
@@ -290,6 +300,9 @@ cp "${SRC_DIR}/clash_meta" "${SRC_DIR}/files/etc/openclash/core/clash_meta"
 chmod 0755 "${SRC_DIR}/files/etc/openclash/core/clash_meta"
 echo ">>> Mihomo ARM64 核心编译并安装成功"
 cd "${SRC_DIR}"
+rm -rf mihomo clash_meta
+go clean -cache -modcache 2>/dev/null || true
+df -hT . || true
 
 echo "==== 校验关键包来源 ===="
 ARGON_MK="${SRC_DIR}/package/feeds/luci/luci-theme-argon/Makefile"
@@ -331,8 +344,5 @@ echo "       part1.sh 执行完毕"
 echo "==============================================="
 
 # Mihomo 核心放入 files overlay (原 part2 逻辑)
-mkdir -p "${SRC_DIR}/files/etc/openclash/core"
-cp "${SRC_DIR}/clash_meta" "${SRC_DIR}/files/etc/openclash/core/clash_meta"
-chmod 0755 "${SRC_DIR}/files/etc/openclash/core/clash_meta"
 chmod +x "${SRC_DIR}/files/etc/init.d/"* 2>/dev/null || true
 chmod +x "${SRC_DIR}/files/etc/uci-defaults/"* 2>/dev/null || true
