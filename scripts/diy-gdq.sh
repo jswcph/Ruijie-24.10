@@ -10,10 +10,6 @@ SMALL_PACKAGE_COMMIT="${SMALL_PACKAGE_COMMIT:-307b556e468aa1cb6580917104eac4e7de
 SMALL_PACKAGE_REPO="${SMALL_PACKAGE_REPO:-https://github.com/kenzok8/small-package}"
 HOST_GO_VERSION="${HOST_GO_VERSION:-1.27.4}"
 cd "${SRC_DIR}"
-git init -q
-git remote add origin "${REPO_URL}"
-git fetch -q --depth 1 origin "${SRC_COMMIT}"
-git checkout -q FETCH_HEAD
 git log -1 --format='>>> HEAD: %H %ci %s'
 
 #=================================================
