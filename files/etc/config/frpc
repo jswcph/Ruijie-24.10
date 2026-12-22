@@ -1,0 +1,29 @@
+# frpc 预置配置（Lede-lite，2026-12-08 用户定版）
+# 服务器填域名 frp1.525088.xyz（dm1），IP 变更时只需改解析、不用重刷；
+# 令牌留空：由 /etc/init.d/frpc-gate 看守——令牌为空时 frpc 不启用、
+# 不空转重试；在 LuCI 里填上令牌保存后，配置变更会触发门卫自动
+# 启用并启动 frpc，之后每次开机自启。
+# 代理名 owt-000000 是占位符，首开机由
+# /etc/uci-defaults/99z-frpc-preset 换成本机 MAC 派生名（每台唯一）。
+# remote_port 填 0：服务端随机分配，实际地址在 frps 面板里查。
+
+config init
+	option stdout '1'
+	option stderr '1'
+	option user 'frpc'
+	option group 'frpc'
+	option respawn '1'
+
+config conf 'common'
+	option server_addr 'frp1.525088.xyz'
+	option server_port '8055'
+	option token ''
+	option login_fail_exit '0'
+	option tls_enable '1'
+
+config conf 'web'
+	option name 'owt-000000'
+	option type 'tcp'
+	option local_ip '127.0.0.1'
+	option local_port '80'
+	option remote_port '0'
