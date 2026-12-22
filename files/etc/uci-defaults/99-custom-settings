@@ -1,0 +1,53 @@
+#!/bin/sh
+# 预置只执行一次：标记在 /etc/config，sysupgrade 保留配置时
+# 标记随配置保留，升级后不再覆盖用户改过的设置。
+# 每脚本独立标记，避免首开机先跑的脚本写标记后跳过后面的预置。
+PRESET_MARK="/etc/config/.frp-gdq-preset-done-99-custom"
+[ -f "$PRESET_MARK" ] && exit 0
+# 首次开机自动执行一次：写入主机名/LAN地址/WiFi名称/默认密码/主题/语言
+# 主机名
+uci set system.@system[0].hostname='OpenWrt'
+# 缩小系统日志内存缓冲区（默认64，纯路由+科学上网场景32~48够用，省内存）
+uci set system.@system[0].log_size='32'
+# 时区/NTP 预置（marker 只执行一次，keep 升级不重置用户改过的值）
+uci set system.@system[0].timezone='CST-8'
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci -q delete system.ntp.server
+uci add_list system.ntp.server='ntp1.aliyun.com'
+uci add_list system.ntp.server='ntp.tencent.com'
+uci add_list system.ntp.server='ntp.ntsc.ac.cn'
+uci add_list system.ntp.server='time.apple.com'
+# LAN 地址
+uci set network.lan.ipaddr='192.168.6.1'
+
+# WiFi SSID + 密码（按接口是否存在自动匹配，避免单频设备报错）
+if [ -n "$(uci -q get wireless.@wifi-iface[0])" ]; then
+    uci set wireless.@wifi-iface[0].ssid='OpenWrt_2.4G'
+    uci set wireless.@wifi-iface[0].encryption='psk2'
+    uci set wireless.@wifi-iface[0].key='password'
+fi
+if [ -n "$(uci -q get wireless.@wifi-iface[1])" ]; then
+    uci set wireless.@wifi-iface[1].ssid='OpenWrt_5G'
+    uci set wireless.@wifi-iface[1].encryption='psk2'
+    uci set wireless.@wifi-iface[1].key='password'
+fi
+
+# 注意: GDQ-Bin 的 5G HE160 预置在本项目已去掉。X30E/X30E Pro
+# 是 MT7981 AX3000 (2x2, 5G 最高 HE80), 且闭源 mt_wifi 的
+# htmode 由 mtwifi-cfg 管理, 强写 HE160 无效甚至可能让无线
+# 起不来。带宽保持原项目默认, 用户在 LuCI 无线页改。
+
+# 默认密码：password（登录/SSH）
+(echo 'password'; sleep 1; echo 'password') | passwd root >/dev/null 2>&1
+
+# 默认主题：Argon
+uci set luci.main.mediaurlbase='/luci-static/argon'
+# 默认语言：简体中文
+uci set luci.main.lang='zh_cn'
+
+uci commit system
+uci commit network
+uci commit wireless
+uci commit luci
+touch "$PRESET_MARK"
+exit 0

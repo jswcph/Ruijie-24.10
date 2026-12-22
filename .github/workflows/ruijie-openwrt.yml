@@ -189,6 +189,7 @@ jobs:
 
   mt7981-lite:
     name: MT7981 Lite Build
+    if: false
     runs-on: ubuntu-22.04
     needs: [cache-toolchain]
     steps:
@@ -310,6 +311,7 @@ jobs:
 
   mt7986-lite:
     name: MT7986 Lite Build
+    if: false
     runs-on: ubuntu-22.04
     needs: [cache-toolchain]
     steps:
@@ -431,6 +433,7 @@ jobs:
 
   lite-release:
     name: Publish Lite Release
+    if: false
     runs-on: ubuntu-22.04
     needs: [mt7981-lite, mt7986-lite]
     steps:
@@ -454,7 +457,6 @@ jobs:
       uses: actions/download-artifact@main
       with:
         name: mt7986-lite-bin
-        path: artifacts/mt7986
 
     - name: Organize Files
       id: organize
@@ -463,17 +465,12 @@ jobs:
         mkdir -p release
 
         rm -rf artifacts/mt7981/packages
-        rm -rf artifacts/mt7986/packages
 
         find artifacts/mt7981/targets/mediatek/filogic/ -type f ! -name "*.bin" -delete
         find artifacts/mt7981/targets/mediatek/filogic/ -type f -name "*-bl2.bin" -delete
         find artifacts/mt7981/targets/mediatek/filogic/ -mindepth 1 -type d -exec rm -rf {} +
-        find artifacts/mt7986/targets/mediatek/filogic/ -type f ! -name "*.bin" -delete
-        find artifacts/mt7986/targets/mediatek/filogic/ -type f -name "*-bl2.bin" -delete
-        find artifacts/mt7986/targets/mediatek/filogic/ -mindepth 1 -type d -exec rm -rf {} +
 
         cp -r artifacts/mt7981/targets/mediatek/filogic/*.bin release/
-        cp -r artifacts/mt7986/targets/mediatek/filogic/*.bin release/
 
         cd release
 
@@ -512,7 +509,6 @@ jobs:
 
   mt7981-max:
     name: MT7981 Max Build
-    if: false
     runs-on: ubuntu-22.04
     needs: [cache-toolchain]
     steps:
@@ -588,6 +584,11 @@ jobs:
       uses: RuijieNetworksCommunity/cache-wrt-toolchain@main
       with:
         mixkey: ${{ hashFiles('.github/workflows/cache-control') }}
+
+    - name: Apply GDQ-Bin Customization
+      run: |
+        chmod +x scripts/diy-gdq.sh
+        DEVICE=ruijie_rg-x30e SRC_DIR=$PWD ./scripts/diy-gdq.sh
 
     - name: Update Feeds
       id: update-feeds
@@ -758,7 +759,7 @@ jobs:
   max-release:
     name: Publish Max Release
     runs-on: ubuntu-22.04
-    needs: [mt7981-max, mt7986-max]
+    needs: [mt7981-max]
     steps:
     - name: Checkout Repository
       id: checkout
@@ -774,13 +775,6 @@ jobs:
         name: mt7981-max-bin
         path: artifacts/mt7981
 
-    - name: Download MT7986 Max Artifacts
-      id: download-mt7986
-      if: (!cancelled())
-      uses: actions/download-artifact@main
-      with:
-        name: mt7986-max-bin
-        path: artifacts/mt7986
 
     - name: Organize Files
       id: organize
@@ -789,17 +783,12 @@ jobs:
         mkdir -p release
 
         rm -rf artifacts/mt7981/packages
-        rm -rf artifacts/mt7986/packages
 
         find artifacts/mt7981/targets/mediatek/filogic/ -type f ! -name "*.bin" -delete
         find artifacts/mt7981/targets/mediatek/filogic/ -type f -name "*-bl2.bin" -delete
         find artifacts/mt7981/targets/mediatek/filogic/ -mindepth 1 -type d -exec rm -rf {} +
-        find artifacts/mt7986/targets/mediatek/filogic/ -type f ! -name "*.bin" -delete
-        find artifacts/mt7986/targets/mediatek/filogic/ -type f -name "*-bl2.bin" -delete
-        find artifacts/mt7986/targets/mediatek/filogic/ -mindepth 1 -type d -exec rm -rf {} +
 
         cp -r artifacts/mt7981/targets/mediatek/filogic/*.bin release/
-        cp -r artifacts/mt7986/targets/mediatek/filogic/*.bin release/
 
         cd release
 

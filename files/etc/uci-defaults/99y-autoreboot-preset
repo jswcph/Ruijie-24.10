@@ -1,0 +1,16 @@
+#!/bin/sh
+# 预置只执行一次：标记在 /etc/config，sysupgrade 保留配置时
+# 标记随配置保留，升级后不再覆盖用户改过的设置。
+# 每脚本独立标记，避免首开机先跑的脚本写标记后跳过后面的预置。
+PRESET_MARK="/etc/config/.frp-gdq-preset-done-99y-autoreboot"
+[ -f "$PRESET_MARK" ] && exit 0
+# 定时重启预置：每周一 03:00。enabled 保持出厂 '0'，
+# 客户在 LuCI 勾选启用即可按此时间执行。
+if [ -f /etc/config/autoreboot ]; then
+    uci -q set autoreboot.@schedule[0].week='1'
+    uci -q set autoreboot.@schedule[0].hour='3'
+    uci -q set autoreboot.@schedule[0].minute='0'
+    uci -q commit autoreboot
+fi
+touch "$PRESET_MARK"
+exit 0

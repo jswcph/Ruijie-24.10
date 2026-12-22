@@ -1,0 +1,24 @@
+#!/bin/sh
+# 预置只执行一次：标记在 /etc/config，sysupgrade 保留配置时
+# 标记随配置保留，升级后不再覆盖用户改过的设置。
+PRESET_MARK="/etc/config/.frp-gdq-preset-done-98-turboacc"
+[ -f "$PRESET_MARK" ] && exit 0
+# TurboACC 出厂预置（闭源版 luci-app-turboacc-mtk）：
+# MediaTek HNAT 硬件卸载 + 全锥形 NAT + BBR，客户不用进页面勾选。
+# 注意与 GDQ-Bin 不同：那边是 flow_offloading/fastpath_fo_hw，
+# 闭源树认的是 mediatek_hnat + fastpath_mh_*，fullcone=2
+#（turboacc-mtk 自带 uci-defaults 本来就会写 HNAT+fullcone=2，
+# 这里写死一遍保证 BBR 和各项开关不漂移）。
+# 文件名 zzz- 排在 turboacc 包自带 uci-defaults 之后执行。
+uci -q set turboacc.config='turboacc'
+uci -q set turboacc.config.fastpath='mediatek_hnat'
+uci -q set turboacc.config.fastpath_mh_eth_hnat='1'
+uci -q set turboacc.config.fastpath_mh_eth_hnat_v6='1'
+uci -q set turboacc.config.fastpath_mh_eth_hnat_macvlan='0'
+uci -q set turboacc.config.fastpath_mh_eth_hnat_bind_rate='30'
+uci -q set turboacc.config.fastpath_mh_eth_hnat_ppenum='2'
+uci -q set turboacc.config.fullcone='2'
+uci -q set turboacc.config.tcpcca='bbr'
+uci -q commit turboacc
+touch "$PRESET_MARK"
+exit 0
