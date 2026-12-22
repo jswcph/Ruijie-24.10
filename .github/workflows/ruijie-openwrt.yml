@@ -585,6 +585,11 @@ jobs:
       with:
         mixkey: ${{ hashFiles('.github/workflows/cache-control') }}
 
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.27.4'
+
     - name: Apply GDQ-Bin Customization
       run: |
         chmod +x scripts/diy-gdq.sh
