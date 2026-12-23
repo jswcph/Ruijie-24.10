@@ -3,6 +3,9 @@ name: Ruijie Openwrt Development
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   UPLOAD_BIN_DIR: true
   UPLOAD_FIRMWARE: true
