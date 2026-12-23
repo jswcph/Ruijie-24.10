@@ -1,4 +1,4 @@
-name: Ruijie Openwrt Development
+name: Build CCWrt
 
 on:
   workflow_dispatch:
@@ -636,7 +636,7 @@ jobs:
       uses: actions/upload-artifact@main
       if: steps.compile.outputs.status == 'success' && env.UPLOAD_BIN_DIR == 'true'
       with:
-        name: mt7981-max-bin
+        name: CCWrt-GDQ-bin-${{ github.run_number }}
         path: bin
 
   mt7986-max:
@@ -778,7 +778,7 @@ jobs:
       if: (!cancelled())
       uses: actions/download-artifact@main
       with:
-        name: mt7981-max-bin
+        name: CCWrt-GDQ-bin-${{ github.run_number }}
         path: artifacts/mt7981
 
 
@@ -788,13 +788,20 @@ jobs:
       run: |
         mkdir -p release
 
-        rm -rf artifacts/mt7981/packages
-
-        find artifacts/mt7981/targets/mediatek/filogic/ -type f ! -name "*.bin" -delete
-        find artifacts/mt7981/targets/mediatek/filogic/ -type f -name "*-bl2.bin" -delete
-        find artifacts/mt7981/targets/mediatek/filogic/ -mindepth 1 -type d -exec rm -rf {} +
-
-        cp -r artifacts/mt7981/targets/mediatek/filogic/*.bin release/
+        # 只发 sysupgrade, 改名 CCWrt-GDQ-bin-<YYMMDD>-<device>.bin (与 CCWrt 同一逻辑)
+        STAMP="$(date +'%y%m%d')"
+        FOUND=0
+        for f in artifacts/mt7981/targets/mediatek/filogic/*-squashfs-sysupgrade.bin; do
+          [ -f "$f" ] || continue
+          base="$(basename "$f")"
+          device="${base#*filogic-}"
+          device="${device%-squashfs-sysupgrade.bin}"
+          cp -a "$f" "release/CCWrt-GDQ-bin-${STAMP}-${device}.bin"
+          FOUND=$((FOUND+1))
+        done
+        echo "sysupgrade count: $FOUND"
+        test "$FOUND" = "2"
+        ls -lh release
 
         cd release
 
@@ -805,9 +812,9 @@ jobs:
       id: tag
       if: steps.organize.outputs.status == 'success' && env.UPLOAD_RELEASE == 'true' && !cancelled()
       run: |
-        SHORT_HASH=$(git rev-parse --short HEAD)
-        BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD | tr '/' '-')
-        echo "release_tag=R$(date +"%y.%-m.%-d.%H%M")-$SHORT_HASH-$BRANCH_NAME-max" >> $GITHUB_OUTPUT
+        DATE="$(date +'%Y%m%d')"
+        echo "release_tag=ccwrt-gdq-bin-${DATE}-${{ github.run_number }}" >> $GITHUB_OUTPUT
+        echo "release_name=CCWrt-GDQ-bin-${DATE}-${{ github.run_number }}" >> $GITHUB_OUTPUT
         touch release.txt
         {
           echo "## Changes:"
@@ -827,6 +834,7 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
         tag_name: ${{ steps.tag.outputs.release_tag }}
+        name: ${{ steps.tag.outputs.release_name }}
         body_path: release.txt
         files: ${{ env.FIRMWARE }}/*
-        prerelease: true
+        prerelease: false
