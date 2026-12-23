@@ -35,20 +35,22 @@ for f in "${X30E_DTSI}" "${X30EPRO_DTSI}" "${IMAGE_MK}"; do
     exit 1
   fi
 done
-# X30E: tx/rx bus-width 1 -> 4 (只改这两行, 改完断言)
-sed -i \
-  -e 's/spi-tx-bus-width = <1>;/spi-tx-bus-width = <4>;/' \
-  -e 's/spi-rx-bus-width = <1>;/spi-rx-bus-width = <4>;/' \
-  "${X30E_DTSI}"
-for dtsi in "${X30E_DTSI}" "${X30EPRO_DTSI}"; do
-  if ! grep -q 'spi-tx-bus-width = <4>;' "$dtsi" \
-     || ! grep -q 'spi-rx-bus-width = <4>;' "$dtsi"; then
-    echo "ERROR: $dtsi 的 SPI bus-width 不是 4/4, 4bit 修改失败"
-    grep -n 'spi-.*bus-width' "$dtsi" || true
-    exit 1
-  fi
-  echo ">>> $(basename "$dtsi") SPI 4bit 已确认"
-done
+# X30E: 保持上游 1bit (4bit 版刷入不起, 2026-12-23 拆包对比锁定)
+# Pro 本来就是 4bit, 只断言不改
+if ! grep -q 'spi-tx-bus-width = <1>;' "${X30E_DTSI}" \
+   || ! grep -q 'spi-rx-bus-width = <1>;' "${X30E_DTSI}"; then
+  echo "ERROR: X30E DTSI 的 SPI bus-width 不是 1/1"
+  grep -n 'spi-.*bus-width' "${X30E_DTSI}" || true
+  exit 1
+fi
+echo ">>> X30E SPI 1bit 已确认"
+if ! grep -q 'spi-tx-bus-width = <4>;' "${X30EPRO_DTSI}" \
+   || ! grep -q 'spi-rx-bus-width = <4>;' "${X30EPRO_DTSI}"; then
+  echo "ERROR: X30E Pro DTSI 的 SPI bus-width 不是 4/4"
+  grep -n 'spi-.*bus-width' "${X30EPRO_DTSI}" || true
+  exit 1
+fi
+echo ">>> X30E Pro SPI 4bit 已确认"
 # 设备定义断言: 两台都在 filogic.mk, IMAGE_SIZE 114688k,
 # KERNEL_IN_UBI=1, factory.bin + sysupgrade.bin 双格式
 python3 - "${IMAGE_MK}" "${DEVICE}" <<'PY'
