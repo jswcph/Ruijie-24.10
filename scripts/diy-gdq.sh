@@ -348,3 +348,54 @@ echo "==============================================="
 # Mihomo 核心放入 files overlay (原 part2 逻辑)
 chmod +x "${SRC_DIR}/files/etc/init.d/"* 2>/dev/null || true
 chmod +x "${SRC_DIR}/files/etc/uci-defaults/"* 2>/dev/null || true
+
+#=================================================
+# 版本显示写死进固件（与 CCWrt-GDQ-Bin 同一逻辑）
+# DISTRIB_ID / DESCRIPTION = CCWrt-GDQ-bin-<构建日期 YYMMDD>
+# RELEASE(%V) / TARGET(%S) / ARCH(%A) / TAINTS(%t) 占位符保留
+#=================================================
+BUILD_YYMMDD="$(date +%y%m%d)"
+case "${BUILD_YYMMDD}" in
+  [0-9][0-9][0-9][0-9][0-9][0-9]) ;;
+  *) echo "错误: 构建日期异常: ${BUILD_YYMMDD}"; exit 1 ;;
+esac
+VERSION_NAME="CCWrt-GDQ-bin-${BUILD_YYMMDD}"
+RELEASE_TEMPLATE="${SRC_DIR}/package/base-files/files/etc/openwrt_release"
+if [ ! -f "${RELEASE_TEMPLATE}" ]; then
+  echo "错误: 找不到 ${RELEASE_TEMPLATE}"
+  exit 1
+fi
+for _expected in \
+  "DISTRIB_ID='%D'" \
+  "DISTRIB_RELEASE='%V'" \
+  "DISTRIB_REVISION='%R'" \
+  "DISTRIB_TARGET='%S'" \
+  "DISTRIB_ARCH='%A'" \
+  "DISTRIB_DESCRIPTION='%D %V %C'" \
+  "DISTRIB_TAINTS='%t'"
+do
+  if ! grep -qxF "${_expected}" "${RELEASE_TEMPLATE}"; then
+    echo "错误: openwrt_release 模板缺少预期行: ${_expected}"
+    exit 1
+  fi
+done
+sed -i \
+  -e "s|^DISTRIB_ID=.*|DISTRIB_ID='${VERSION_NAME}'|" \
+  -e "s|^DISTRIB_REVISION=.*|DISTRIB_REVISION=''|" \
+  -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='${VERSION_NAME}'|" \
+  "${RELEASE_TEMPLATE}"
+for _expected in \
+  "DISTRIB_ID='${VERSION_NAME}'" \
+  "DISTRIB_RELEASE='%V'" \
+  "DISTRIB_REVISION=''" \
+  "DISTRIB_TARGET='%S'" \
+  "DISTRIB_ARCH='%A'" \
+  "DISTRIB_DESCRIPTION='${VERSION_NAME}'" \
+  "DISTRIB_TAINTS='%t'"
+do
+  if ! grep -qxF "${_expected}" "${RELEASE_TEMPLATE}"; then
+    echo "错误: 版本写死后模板缺少预期行: ${_expected}"
+    exit 1
+  fi
+done
+echo ">>> 系统版本名已写死: ${VERSION_NAME}"
